@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SSA Gene Therapy Optimizer — Salp Swarm Algorithm for Regulatory Pathway Optimization">
+    <title>SSA Gene Therapy Optimizer</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="container">
+
+    <!-- Header -->
+    <div class="header">
+        <h1>SSA Gene Therapy Optimizer</h1>
+        <p class="subtitle">Salp Swarm Algorithm for Regulatory Pathway Optimization</p>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="dashboard">
+
+        <!-- Parameters Panel -->
+        <div class="glass-card panel">
+            <h2>Parameters</h2>
+
+            <div class="form-group">
+                <label for="algorithm">Algorithm</label>
+                <select id="algorithm">
+                    <option value="SSA">Salp Swarm Algorithm (SSA)</option>
+                    <option value="GA">Genetic Algorithm (GA)</option>
+                    <option value="PSO">Particle Swarm Optimization (PSO)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label id="pop-label" for="pop_size">Population Size: <strong>50</strong></label>
+                <input type="range" id="pop_size" min="10" max="200" value="50"
+                       oninput="document.getElementById('pop-label').innerHTML='Population Size: <strong>'+this.value+'</strong>'">
+            </div>
+
+            <div class="form-group">
+                <label id="iter-label" for="max_iter">Max Iterations: <strong>100</strong></label>
+                <input type="range" id="max_iter" min="50" max="500" value="100"
+                       oninput="document.getElementById('iter-label').innerHTML='Max Iterations: <strong>'+this.value+'</strong>'">
+            </div>
+
+            <div class="form-group">
+                <label for="seed">Random Seed</label>
+                <input type="number" id="seed" value="42">
+            </div>
+
+            <button class="btn-primary" id="run-btn" onclick="runOptimization()">
+                Run Optimization
+            </button>
+
+            <div class="loading hidden" id="loading">
+                <div class="spinner"></div>
+                <span>Optimizing gene expression...</span>
+            </div>
+        </div>
+
+        <!-- Results Panel -->
+        <div class="glass-card panel" id="results-panel">
+            <h2>Results</h2>
+
+            <div id="results-content">
+                <p class="placeholder-text">
+                    Configure parameters and click <strong>Run</strong> to start optimization.
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="footer">
+        SSA Gene Therapy Optimizer &bull; Computational Biology Research Tool
+    </div>
+</div>
+
+<script>
+async function runOptimization() {
+    const btn = document.getElementById('run-btn');
+    const loading = document.getElementById('loading');
+
+    btn.disabled = true;
+    loading.classList.remove('hidden');
+
+    const payload = {
+        algorithm: document.getElementById('algorithm').value,
+        pop_size: parseInt(document.getElementById('pop_size').value),
+        max_iter: parseInt(document.getElementById('max_iter').value),
+        seed: parseInt(document.getElementById('seed').value),
+    };
+
+    try {
+        const res = await fetch('/run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+            throw new Error(data.error || 'Unknown error');
+        }
+
+        const comps = data.components || {};
+
+        document.getElementById('results-content').innerHTML = `
+            <div class="metric-cards">
+                <div class="metric-card">
+                    <span class="metric-label">Best Fitness</span>
+                    <span class="metric-value">${data.best_fitness.toFixed(6)}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Disease Score</span>
+                    <span class="metric-value">${(comps.disease_marker || 0).toFixed(4)}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Therapeutic</span>
+                    <span class="metric-value">${(comps.therapeutic_activation || 0).toFixed(4)}</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Toxicity</span>
+                    <span class="metric-value">${(comps.toxicity_penalty || 0).toFixed(4)}</span>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <h3>Convergence Curve</h3>
+                <img src="data:image/png;base64,${data.convergence_image}" alt="Convergence curve">
+            </div>
+
+            <div class="chart-container">
+                <h3>Optimized Gene Expression</h3>
+                <img src="data:image/png;base64,${data.expression_image}" alt="Gene expression bar chart">
+            </div>
+        `;
+    } catch (err) {
+        document.getElementById('results-content').innerHTML =
+            '<p class="placeholder-text" style="color:#dc2626;">Error: ' + err.message + '</p>';
+    } finally {
+        btn.disabled = false;
+        loading.classList.add('hidden');
+    }
+}
+</script>
+</body>
+</html>
